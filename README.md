@@ -5,7 +5,7 @@ A full-stack application that uses **Claude AI** to automatically evaluate stude
 ## Features
 
 - **4 answer types**: Short text, long essay, MCQ, and code answers
-- **AI evaluation**: Claude grades open-ended answers with detailed feedback, strengths, and improvement suggestions
+- **AI evaluation: Groq (LLaMA) grades open-ended answers with detailed feedback, strengths, and improvement suggestions
 - **Role-based access**: Separate teacher and student flows
 - **Student dashboard**: View available exams and submission history
 - **Teacher panel**: Create/publish exams with model answers to guide AI grading
