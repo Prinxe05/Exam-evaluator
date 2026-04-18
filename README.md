@@ -1,11 +1,11 @@
 # 🎓 ExamAI — AI-Powered Exam Evaluator
 
-A full-stack application that uses **Claude AI** to automatically evaluate student exam answers and provide detailed feedback, scores, and grades.
+A full-stack application that uses **Groq AI (LLaMA)** to automatically evaluate student exam answers and provide detailed feedback, scores, and grades.
 
 ## Features
 
 - **4 answer types**: Short text, long essay, MCQ, and code answers
-- **AI evaluation: Groq (LLaMA) grades open-ended answers with detailed feedback, strengths, and improvement suggestions
+- **AI evaluation**: Groq (LLaMA) grades open-ended answers with detailed feedback, strengths, and improvement suggestions
 - **Role-based access**: Separate teacher and student flows
 - **Student dashboard**: View available exams and submission history
 - **Teacher panel**: Create/publish exams with model answers to guide AI grading
@@ -19,7 +19,7 @@ A full-stack application that uses **Claude AI** to automatically evaluate stude
 | Frontend | React 18 + Vite + React Router |
 | Backend | Node.js + Express |
 | Database | MongoDB + Mongoose |
-| AI | Anthropic Claude (claude-opus-4-20250514) |
+| AI | Groq (LLaMA 3.3 70B) |
 | Auth | JWT + bcryptjs |
 
 ## Project Structure
@@ -38,7 +38,7 @@ exam-evaluator/
     ├── models/      User, Exam, Submission
     ├── routes/      auth, exams, submissions
     ├── middleware/  JWT auth
-    ├── services/    evaluator.js (Claude AI)
+    ├── services/    evaluator.js (Groq AI)
     └── index.js
 ```
 
@@ -47,7 +47,7 @@ exam-evaluator/
 ### Prerequisites
 - Node.js 18+
 - MongoDB (local or Atlas)
-- Anthropic API key
+- Groq API key (free at console.groq.com)
 
 ### 1. Backend
 
@@ -59,9 +59,11 @@ cp .env.example .env
 
 Edit `.env`:
 ```
+PORT=5000
 MONGO_URI=mongodb://localhost:27017/exam-evaluator
 JWT_SECRET=your_secret_key_here
-ANTHROPIC_API_KEY=sk-ant-your-key-here
+GROQ_API_KEY=gsk_your-key-here
+CLIENT_URL=http://localhost:5173
 ```
 
 ```bash
@@ -101,9 +103,9 @@ Open **http://localhost:5173**
 ## How AI Evaluation Works
 
 1. **MCQ** — rule-based, instant (no API call)
-2. **Short text / Essay / Code** — sends question, model answer, and student answer to Claude
-3. Claude returns JSON: `{ score, feedback, strengths[], improvements[] }`
-4. After all questions, Claude generates an overall performance summary
+2. **Short text / Essay / Code** — sends question, model answer, and student answer to Groq
+3. Groq returns JSON: `{ score, feedback, strengths[], improvements[] }`
+4. After all questions, Groq generates an overall performance summary
 5. Results are saved to MongoDB and shown to the student
 
 ## Grading Scale
