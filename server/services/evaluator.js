@@ -2,6 +2,9 @@ const Groq = require('groq-sdk');
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
+// Model name comes from .env (GROQ_MODEL), with a free-tier friendly default
+const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+
 function getGrade(percentage) {
   if (percentage >= 90) return 'A';
   if (percentage >= 75) return 'B';
@@ -69,21 +72,27 @@ Scoring guidance:
 - Be fair but rigorous. Score 0 for completely wrong, full marks only for excellent answers.`;
 
   const response = await groq.chat.completions.create({
-    model: 'llama-3.3-70b-versatile',
+    model: MODEL,
     messages: [
-      { role: 'system', content: 'You are an expert academic evaluator. Always respond with valid JSON only — no markdown, no extra text.' },
-      { role: 'user', content: prompt }
+      {
+        role: 'system',
+        content:
+          'You are an expert academic evaluator. Always respond with valid JSON only — no markdown, no extra text.',
+      },
+      { role: 'user', content: prompt },
     ],
     temperature: 0.3,
-    max_tokens: 800,
+    max_tokens: 2000, // higher limit: GPT OSS models spend tokens on reasoning first
   });
 
-  const raw = response.choices[0].message.content.trim()
-    .replace(/```json/g, '')
-    .replace(/```/g, '')
-    .trim();
+  // Pull the JSON object out of the reply, even if the model adds extra text or markdown
+  const text = (response.choices[0].message.content || '').trim();
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) {
+    throw new Error('AI returned no JSON: ' + text.slice(0, 100));
+  }
+  const parsed = JSON.parse(match[0]);
 
-  const parsed = JSON.parse(raw);
   const score = Math.min(Math.max(Number(parsed.score) || 0, 0), question.maxScore);
   const percentage = (score / question.maxScore) * 100;
 
@@ -102,27 +111,29 @@ Scoring guidance:
  * Generate an overall summary after all answers are evaluated.
  */
 async function generateOverallFeedback(examTitle, answers, percentage) {
-  const summary = answers.map((a, i) =>
-    `Q${i + 1} (${a.type}): Score ${a.score}/${a.maxScore} — ${a.feedback}`
-  ).join('\n');
+  const summary = answers
+    .map((a, i) => `Q${i + 1} (${a.type}): Score ${a.score}/${a.maxScore} — ${a.feedback}`)
+    .join('\n');
 
   const response = await groq.chat.completions.create({
-    model: 'llama-3.3-70b-versatile',
-    messages: [{
-      role: 'user',
-      content: `A student completed the exam "${examTitle}" and scored ${percentage.toFixed(1)}%.
+    model: MODEL,
+    messages: [
+      {
+        role: 'user',
+        content: `A student completed the exam "${examTitle}" and scored ${percentage.toFixed(1)}%.
 
 Per-question summary:
 ${summary}
 
 Write a 2-3 sentence motivating and constructive overall performance summary.
-Be encouraging but honest. Do not use bullet points — plain text only.`
-    }],
+Be encouraging but honest. Do not use bullet points — plain text only.`,
+      },
+    ],
     temperature: 0.5,
-    max_tokens: 400,
+    max_tokens: 1000, // higher limit: GPT OSS models spend tokens on reasoning first
   });
 
-  return response.choices[0].message.content.trim();
+  return (response.choices[0].message.content || '').trim();
 }
 
 /**
